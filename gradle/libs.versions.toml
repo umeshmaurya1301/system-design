@@ -1,0 +1,40 @@
+# Version catalog for the System Design multi-module project.
+# Kept lean on purpose — extend as modules add real code.
+
+[versions]
+springBoot = "3.4.2"
+springCloud = "2024.0.0"
+java = "21"
+
+junit = "5.11.3"
+mockito = "5.14.2"
+assertj = "3.26.3"
+
+lombok = "1.18.36"
+slf4j = "2.0.16"
+logback = "1.5.14"
+
+# Caching / rate-limiting candidates (uncomment in module build files when needed)
+caffeine = "3.1.8"
+guava = "33.3.1-jre"
+resilience4j = "2.2.0"
+
+[libraries]
+spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+resilience4j-ratelimiter = { module = "io.github.resilience4j:resilience4j-ratelimiter", version.ref = "resilience4j" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
