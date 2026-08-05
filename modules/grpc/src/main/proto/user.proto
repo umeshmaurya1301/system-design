@@ -1,0 +1,114 @@
+// ============================================================================
+// user.proto — the schema that drives the whole module
+// ============================================================================
+// This single file is the contract. protoc turns it into Java classes at build
+// time; the server and the client both compile against those generated classes.
+// That is the headline difference from REST: with REST the contract lives in
+// documentation (or in nobody's head), here it lives in the compiler.
+// ============================================================================
+
+syntax = "proto3";
+
+package designlab.user.v1;
+
+// Put each generated message in its own .java file rather than nesting them all
+// inside one giant outer class. Almost always what you want.
+option java_multiple_files = true;
+
+// Java package for the generated code. Note it is independent of the protobuf
+// `package` above — the protobuf package namespaces the wire contract, the java
+// option only controls where the generated Java lands.
+option java_package = "org.designlab.grpc.proto";
+
+// Name of the wrapper class holding descriptor metadata. Still generated even
+// with java_multiple_files = true.
+option java_outer_classname = "UserProto";
+
+// ============================================================================
+// Messages
+// ============================================================================
+
+// Field numbers (= 1, = 2, ...) are the actual identity on the wire — the field
+// NAME is never transmitted. Renaming `name` to `full_name` is a free,
+// wire-compatible change. Changing its number from 2 to 7 is a breaking change.
+// This is the inverse of JSON, where the key string is the identity.
+message User {
+  int64  id                     = 1;
+  string name                   = 2;
+  string email                  = 3;
+  Plan   plan                   = 4;
+  repeated string tags          = 5;
+  int64  created_at_epoch_millis = 6;
+}
+
+// proto3 requires the zero value to be the first entry, and by convention it is
+// an explicit *_UNSPECIFIED. The reason: proto3 scalar/enum fields have no
+// "absent" state on the wire — an unset enum decodes as 0. If 0 meant FREE you
+// could never tell "user is on the free plan" from "the sender never set this".
+enum Plan {
+  PLAN_UNSPECIFIED = 0;
+  PLAN_FREE        = 1;
+  PLAN_PRO         = 2;
+  PLAN_ENTERPRISE  = 3;
+}
+
+message GetUserRequest {
+  int64 id = 1;
+}
+
+message ListUsersRequest {
+  // PLAN_UNSPECIFIED means "no filter" — see the enum comment above for why
+  // that sentinel is safe to rely on.
+  Plan  filter_plan = 1;
+  int32 limit       = 2;
+}
+
+message CreateUserRequest {
+  string name  = 1;
+  string email = 2;
+  Plan   plan  = 3;
+}
+
+// Returned once, after the client has finished streaming its uploads.
+message CreateUsersSummary {
+  int32 created            = 1;
+  repeated int64 ids       = 2;
+  int64 request_bytes_seen = 3;
+}
+
+message ChatMessage {
+  string from             = 1;
+  string text             = 2;
+  int64  sent_at_epoch_ms = 3;
+}
+
+// ============================================================================
+// Service — the four RPC shapes
+// ============================================================================
+// `stream` on the request side, the response side, both, or neither. Those four
+// combinations are the entire surface of gRPC's calling model.
+//
+// Plain REST over HTTP/1.1 can express exactly one of them naturally (unary).
+// The other three need SSE, chunked upload hacks, or a WebSocket upgrade — each
+// with its own hand-rolled framing and error semantics.
+service UserService {
+
+  // UNARY — one request, one response. The direct REST equivalent:
+  //   GET /api/users/{id}
+  rpc GetUser (GetUserRequest) returns (User);
+
+  // SERVER STREAMING — one request, N responses over one open stream.
+  // The server pushes results as it produces them; the client starts processing
+  // record 1 without waiting for record N. REST equivalent needs SSE or
+  // pagination with repeated round trips.
+  rpc ListUsers (ListUsersRequest) returns (stream User);
+
+  // CLIENT STREAMING — N requests, one response.
+  // Bulk upload without buffering the whole batch in memory on either side.
+  rpc CreateUsers (stream CreateUserRequest) returns (CreateUsersSummary);
+
+  // BIDIRECTIONAL STREAMING — N requests, M responses, independently ordered.
+  // Both sides read and write on the same stream whenever they like. This is the
+  // one that has no REST analogue at all short of WebSockets.
+  rpc Chat (stream ChatMessage) returns (stream ChatMessage);
+}
